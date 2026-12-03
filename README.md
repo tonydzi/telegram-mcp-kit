@@ -64,7 +64,7 @@ Copy-Item telegram-mcp-kit\skills\telegram-connect\SKILL.md "$HOME\.claude\skill
 ```
 If `telegram-connect` already exists, compare and back it up before overwriting.
 
-The `patches/` folder targets an old upstream commit (`a008ac2`). Do not apply it to current upstream. One exception: `0002-extra-tools-multiaccount.upstream-5960872.patch` is the same extra tools (`chats.py` and `messages.py` only) rebuilt for upstream commit `5960872`; check it with `git apply --check` on that exact commit.
+The `patches/` folder targets an old upstream commit (`a008ac2`). Do not apply it to current upstream. One exception: `0002-extra-tools-multiaccount.upstream-5960872.patch` is the same extra tools (`chats.py` and `messages.py` only) rebuilt for upstream commit `5960872`; check it with `git apply --check` on that exact commit. The same rebuilt patch also passes `git apply --check` at the pinned commit `e55d9c7` (`0001` and the original `0002` fail there). Do not apply `0001` or the original `0002` to the pinned commit.
 
 ### Configure
 1. Private server settings (a `.env` kept private and outside synced folders). First run values from `CONFIGURATION.md`:

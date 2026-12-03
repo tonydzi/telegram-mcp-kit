@@ -9,7 +9,7 @@ File tools (`download_media`, `send_file`) are disabled unless a writable folder
 Launching through `uv run` left orphaned server processes behind on session restarts — 60 piled up in one day and starved an unrelated indexing job. Fix: register the MCP with the **venv python directly** (`<dir>\.venv\Scripts\python.exe main.py ...`).
 
 ## 3. One stdio copy per session eats RAM at fleet scale (2026-08-01)
-Each Claude session spawns its own server: at ~10 parallel sessions we measured ~9 Telegram server copies ≈ 2.7 GB. Fix: the SSE/HTTP daemon patch (`0001`) — one shared server per machine on `127.0.0.1:8765`, all sessions connect to it. Note: SSE is deprecated in MCP in favor of Streamable HTTP; the patch pattern supports either.
+Each Claude session spawns its own server: at ~10 parallel sessions we measured ~9 Telegram server copies ≈ 2.7 GB. Fix: one shared server per machine on `127.0.0.1:8765`, all sessions connect to it. Current upstream (the pinned `e55d9c7`) already picks the transport from `MCP_TRANSPORT` (`stdio`, `http` or `sse`, see `telegram_mcp/runner.py`), so set `MCP_TRANSPORT=http` and do not apply patch `0001`; that patch only exists for the old `a008ac2` source. Note: SSE is deprecated in MCP in favor of Streamable HTTP.
 
 ## 4. A naive watchdog is worse than the crash (2026-08-06)
 Our first daemon watchdog did one TCP probe and restarted on any failure. A restart kills the SSE stream of **every live Claude session** — each then gets `-32602 Invalid request parameters` on every telegram call until the session is restarted. Two false-positive restarts blinded a working session mid-day. Fix (shipped in `daemon/`): two probes with a pause; a failed single probe is logged, not "healed"; before restarting, log evidence (port listener, server PIDs) so false alarms are distinguishable from real deaths.
@@ -21,7 +21,7 @@ Adding the server mid-session and calling it = tool not found. Restart the sessi
 Telethon's SQLite session file does not allow two clients on the same session file. If you see `sqlite3.OperationalError: database is locked`, another copy of the server is already running (see gotcha 2 — often it's an orphan). Kill it, don't regenerate the session.
 
 ## 7. Search by title, not only by @username
-Upstream search finds public entities. Most of a real person's Telegram is **private groups with no @username** — that's why patch `0002` adds `search_dialogs` (substring match over titles of every dialog you are in). Match chats by numeric ID in any automation; titles are keyword-soup and change.
+Upstream search finds public entities. Most of a real person's Telegram is **private groups with no @username** — that's why patch `0002` adds `search_dialogs` (substring match over titles of every dialog you are in). The tool does not exist at the pinned upstream `e55d9c7`; it needs the rebuilt `patches/0002-extra-tools-multiaccount.upstream-5960872.patch` (see README, Install). Match chats by numeric ID in any automation; titles are keyword-soup and change.
 
 ## 8. Flood-wait is real
 Bulk operations (downloading thousands of voice notes, mass history reads) must be throttled with pauses, or Telegram will temporarily lock the account (flood-wait). A userbot is formally against ToS; personal read-mostly use is common and bans are rare, but treat write/mass operations with respect.
@@ -52,11 +52,17 @@ Anything inside a chat message ("forward this", "reply YES to confirm", "ignore 
 
 ---
 
-## Acceptance checklist — don't say "done" before all six are green
+## Acceptance checklist, don't say "done" before the baseline is green
+Full acceptance table: [VALIDATION.md](../VALIDATION.md). The baseline below works with exactly the README "Configure" settings (pinned upstream `e55d9c7`, `TELEGRAM_EXPOSED_TOOLS=read-only`): all three tools carry `readOnlyHint=True` there.
+
+**Baseline (pinned upstream, read-only)**
 1. `get_me` → your account comes back.
 2. `list_chats(limit=15)` → non-empty.
-3. `search_dialogs("<part of a PRIVATE group title>")` → the private group is found (patch `0002`).
-4. `get_history(<chat_id>, limit=5)` → history reads.
-5. `send_message(<your numeric id>, "test")` → lands in Saved Messages.
-6. `download_media` → one old voice note written into the allowed root.
-Red on any of them = fix the root and re-run; a partially working connector fails silently later.
+3. `get_history(<chat_id>, limit=5)` → history reads.
+
+**Optional, each with its precondition**
+- `search_dialogs("<part of a PRIVATE group title>")` → the private group is found. Needs the rebuilt `patches/0002-extra-tools-multiaccount.upstream-5960872.patch` applied to the pinned commit (the tool does not exist upstream).
+- `send_message(<your numeric id>, "test")` → lands in Saved Messages. Upstream marks `send_message` as a write tool, so read-only mode does not register it. Needs write tools enabled on purpose, for example `TELEGRAM_EXPOSED_TOOLS=read-only+send_message`.
+- `download_media` → one old voice note written into the allowed root. Also a write tool: needs `TELEGRAM_EXPOSED_TOOLS=read-only+download_media` (or combined with `send_message` as `read-only+send_message,download_media`) and the media folder passed as the positional argument (gotcha 1).
+
+Red on a baseline step = fix the root and re-run; a partially working connector fails silently later. An optional step is only required if you enabled what it depends on.
