@@ -1,0 +1,29 @@
+name: patch-drift
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"   # weekly, Monday 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Each patch against the upstream commit it was cut for. Must stay green.
+  pinned:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-patches.sh
+
+  # Drift alarm: every patch against upstream main. A red run (and GitHub's failure
+  # email) means upstream moved; the log names the patch and file that broke.
+  upstream-main:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-patches.sh main
