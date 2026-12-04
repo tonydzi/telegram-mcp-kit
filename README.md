@@ -124,10 +124,10 @@ The files in `patches/` target historical upstream `a008ac2`. They are retained 
 
 ```bash
 bash scripts/check-patches.sh        # each patch against the upstream commit it was cut for
-bash scripts/check-patches.sh main   # every patch against upstream main (expected to fail today)
+bash scripts/check-patches.sh main   # every patch against upstream main (red today, upstream has already moved)
 ```
 
-The script clones upstream into a temp folder, runs `git apply --check` (nothing is modified) and prints `OK <patch>` or `FAIL <patch>` with git's error lines naming the file. It exits non-zero if any patch fails. The first form must stay green; the second is the drift alarm. GitHub Actions runs both (`.github/workflows/patch-drift.yml`: the first on every push and weekly, the second weekly and on manual run). Needs only git and network, no Telegram account or secrets.
+The script clones upstream into a temp folder, runs `git apply --check` (nothing is modified) and prints `OK <patch>` or `FAIL <patch>` with git's error lines naming the file. It exits non-zero if any patch fails. The first form must stay green; the second is the drift alarm: it stays red until the patches are refreshed or retired, so read its log for which patches fail and compare with the previous run. GitHub Actions runs both (`.github/workflows/patch-drift.yml`: the first on every push and weekly, the second weekly and on manual run). Needs only git and network, no Telegram account or secrets.
 
 This release updates setup instructions; fresh phone authorization and installation on all three operating systems have not been rerun. See [validation boundaries](VALIDATION.md).
 
