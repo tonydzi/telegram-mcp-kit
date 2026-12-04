@@ -120,6 +120,15 @@ Keep login, OTP, API hash and session output in a private local UI. The agent co
 
 The files in `patches/` target historical upstream `a008ac2`. They are retained for users of that exact old source. Current upstream has native HTTP; do not apply transport or extra-tool patches blindly. Run `git apply --check` against the selected source and review schema differences first. Historical [daemon examples](daemon/README.md) use SSE, which must not be assumed compatible with a client's streamable HTTP transport.
 
+#### Check whether the patches still apply
+
+```bash
+bash scripts/check-patches.sh        # each patch against the upstream commit it was cut for
+bash scripts/check-patches.sh main   # every patch against upstream main (expected to fail today)
+```
+
+The script clones upstream into a temp folder, runs `git apply --check` (nothing is modified) and prints `OK <patch>` or `FAIL <patch>` with git's error lines naming the file. It exits non-zero if any patch fails. The first form must stay green; the second is the drift alarm. GitHub Actions runs both (`.github/workflows/patch-drift.yml`: the first on every push and weekly, the second weekly and on manual run). Needs only git and network, no Telegram account or secrets.
+
 This release updates setup instructions; fresh phone authorization and installation on all three operating systems have not been rerun. See [validation boundaries](VALIDATION.md).
 
 ## Why user-account (MTProto) and not a bot?
