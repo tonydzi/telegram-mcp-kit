@@ -157,7 +157,7 @@ Part of the connector kit series by Palo Alto AI Research Lab — see also [`wha
 
 Eight kits, all published 2026-08-10, each lifted out of the same live fleet after it
 survived production rather than written as a demo. They are independent: take one, ignore
-the rest. All stdlib-only Python, all free.
+the rest. All free. Dependencies differ per kit: see each README.
 
 | kit | what it solves |
 |---|---|
